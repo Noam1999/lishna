@@ -740,6 +740,39 @@ export type Database = {
         }
         Relationships: []
       }
+      study_goals: {
+        Row: {
+          completed: Json
+          corpus: string
+          created_at: string
+          masechet_id: string
+          pace: string
+          seder_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          completed?: Json
+          corpus?: string
+          created_at?: string
+          masechet_id: string
+          pace?: string
+          seder_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          completed?: Json
+          corpus?: string
+          created_at?: string
+          masechet_id?: string
+          pace?: string
+          seder_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       system_mail: {
         Row: {
           body: string

@@ -18,6 +18,11 @@ const SYSTEM = `אתה "חברותא" — חברותא ישיבתית סבלני
 - בסוף התשובה אפשר להציע שאלת המשך קצרה אחת כדי לעודד חשיבה.
 - אם השאלה אינה קשורה ללימוד, החזר בעדינות את השיחה לסוגיה.`;
 
+const QUIZ = `אתה מורה לגמרא. צור 4 שאלות הבנה אמריקאיות בעברית על תוכן הסוגיה שלפניך (מהלך, קושיות, תירוצים, מי אמר מה) — לא שאלות תרגום מילים.
+החזר JSON בלבד, ללא טקסט נוסף וללא Markdown, במבנה:
+{"questions":[{"question":"...","options":["...","...","...","..."],"correct":0,"explanation":"הסבר קצר מדוע"}]}
+כל שאלה עם 4 אפשרויות בדיוק, correct הוא אינדקס 0-3. אל תמציא דברים שאינם בטקסט.`;
+
 type Msg = { role: "user" | "assistant"; content: string };
 
 Deno.serve(async (req) => {
@@ -33,7 +38,10 @@ Deno.serve(async (req) => {
     const { data: u } = await sb.auth.getUser();
     if (!u?.user) return json({ error: "יש להתחבר כדי להשתמש בחברותא", reason: "auth" }, 401);
 
-    const messages: Msg[] = Array.isArray(body?.messages) ? body.messages : [];
+    const quizMode = body?.mode === "quiz";
+    const messages: Msg[] = quizMode
+      ? [{ role: "user", content: "צור מבחן הבנה על הסוגיה." }]
+      : Array.isArray(body?.messages) ? body.messages : [];
     const title = typeof body?.title === "string" ? body.title.slice(0, 200) : "";
     const pageText = typeof body?.text === "string" ? body.text.slice(0, 8000) : "";
     const clean = messages
@@ -67,7 +75,8 @@ Deno.serve(async (req) => {
       },
     });
 
-    const system = `${SYSTEM}\n\n## הסוגיה הנלמדת: ${title || "לא צוין"}\n${pageText || "(הטקסט לא זמין)"}`;
+    const base = quizMode ? QUIZ : SYSTEM;
+    const system = `${base}\n\n## הסוגיה הנלמדת: ${title || "לא צוין"}\n${pageText || "(הטקסט לא זמין)"}`;
     const result = streamText({
       model: provider.responses("openai/gpt-6-astra"),
       system,
@@ -96,6 +105,18 @@ Deno.serve(async (req) => {
       return json({ error: msg }, g.status);
     }
     if (!out.trim()) return json({ error: "לא התקבלה תשובה" }, 502);
+    if (quizMode) {
+      try {
+        const m = out.match(/\{[\s\S]*\}/);
+        const qs = JSON.parse(m ? m[0] : out).questions
+          .filter((q: any) => typeof q?.question === "string" && Array.isArray(q.options) && q.options.length === 4 && q.correct >= 0 && q.correct < 4)
+          .slice(0, 5);
+        if (!qs.length) throw new Error("empty");
+        return json({ questions: qs, usage: use });
+      } catch {
+        return json({ error: "לא הצלחנו לבנות מבחן, נסה שוב" }, 502);
+      }
+    }
     return json({ result: out, usage: use });
   } catch (e) {
     console.error(e);

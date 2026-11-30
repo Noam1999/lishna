@@ -40,6 +40,16 @@ export const normalizeKey = (s: string) =>
     .replace(/\s+/g, ' ')
     .trim();
 
+/** Sugya-structure markers, coloured when "structure" highlighting is on. */
+const STRUCT_GROUPS: [string, string, string[]][] = [
+  ['קושיא', 'bg-amber-400/25 text-amber-900 dark:text-amber-200 ring-amber-400/40', ['מאימתי', 'מנא הני מילי', 'מנהני מילי', 'מיתיבי', 'ורמינהו', 'תא שמע', 'איתיביה', 'מתקיף לה', 'ואי תימא', 'מאי טעמא', 'היכי דמי', 'קשיא', 'תיובתא', 'למימרא', 'בעי', 'איבעיא להו']],
+  ['תירוץ', 'bg-emerald-400/25 text-emerald-900 dark:text-emerald-200 ring-emerald-400/40', ['אלא אמר', 'הכי קאמר', 'לא צריכא', 'שמע מינה', 'לעולם', 'אמר ליה', 'תיקו', 'הלכתא', 'והלכתא', 'אלא']],
+  ['מקור', 'bg-sky-400/25 text-sky-900 dark:text-sky-200 ring-sky-400/40', ['דתניא', 'כדתניא', 'תניא', 'כדתנן', 'תנן', 'דתנן', 'תנו רבנן', 'שנאמר', 'דכתיב', 'כדכתיב', 'אמר קרא', 'מתני']],
+];
+const STRUCT_MAP = new Map<string, string>();
+STRUCT_GROUPS.forEach(([, cls, list]) => list.forEach((w) => STRUCT_MAP.set(w, cls)));
+export const STRUCT_LEGEND = STRUCT_GROUPS.map(([label, cls]) => ({ label, cls }));
+
 /** Max words in a multi-word dictionary phrase we try to match. */
 const MAX_PHRASE_WORDS = 3;
 
@@ -178,9 +188,13 @@ interface GemaraTextProps {
   studyMode: boolean;
   onSave?: (entry: DictionaryWord) => void;
   savedWords?: string[];
+  /** Keep the original punctuation (default: stripped). */
+  punctuation?: boolean;
+  /** Colour sugya-structure markers. */
+  structure?: boolean;
 }
 
-const GemaraText = ({ lines, studyMode, onSave, savedWords = [] }: GemaraTextProps) => {
+const GemaraText = ({ lines, studyMode, onSave, savedWords = [], punctuation = false, structure = false }: GemaraTextProps) => {
   const lookup = useDictLookup();
   const dictMap = useDictMap();
 
@@ -192,6 +206,24 @@ const GemaraText = ({ lines, studyMode, onSave, savedWords = [] }: GemaraTextPro
     while (i < words.length) {
       let entry: DictionaryWord | undefined;
       let span = 1;
+      if (structure) {
+        let cls: string | undefined;
+        for (let n = Math.min(MAX_PHRASE_WORDS, words.length - i); n >= 1 && !cls; n--) {
+          cls = STRUCT_MAP.get(normalizeKey(words.slice(i, i + n).join(' ')));
+          if (cls) span = n;
+        }
+        if (cls) {
+          nodes.push(
+            <span key={i} className={`rounded-md px-1 -mx-0.5 ring-1 font-semibold transition-colors duration-500 ${cls}`}>
+              {words.slice(i, i + span).join(' ')}
+            </span>
+          );
+          if (i + span < words.length) nodes.push(<span key={`s-${i}`}> </span>);
+          i += span;
+          continue;
+        }
+        span = 1;
+      }
       for (let n = Math.min(MAX_PHRASE_WORDS, words.length - i); n >= 1; n--) {
         const phrase = words.slice(i, i + n).join(' ');
         const key = normalizeKey(phrase);
@@ -221,7 +253,7 @@ const GemaraText = ({ lines, studyMode, onSave, savedWords = [] }: GemaraTextPro
   return (
     <div className="text-justify">
       {lines.map((raw, li) => {
-        const line = stripPunctuation(raw);
+        const line = punctuation ? raw.replace(/\s+/g, ' ').trim() : stripPunctuation(raw);
         if (!studyMode) {
           return (
             <p key={li} className="mb-4 leading-[2.2] text-lg md:text-xl font-display text-foreground select-none">
