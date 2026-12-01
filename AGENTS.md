@@ -1,0 +1,2 @@
+- Study track (Experiential "המסלול שלי"): one row per user in study_goals, completed = {amudKey: isoTime}; mode lives in ?mode=track. Why: weekly progress and push reminders read completion times.
+- AI page comprehension quiz reuses gemara-chavruta with mode "quiz" (same AI quota). Why: one quota path, less code.

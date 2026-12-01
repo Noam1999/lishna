@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowRight,
@@ -18,6 +18,8 @@ import { toast } from 'sonner';
 import PageTransition from '@/components/PageTransition';
 import Footer from '@/components/Footer';
 import ChavrutaDrawer from '@/components/ChavrutaDrawer';
+import { StudyTrack, AIPageQuiz, useStudyGoal, type Goal } from '@/components/StudyTrack';
+import { STRUCT_LEGEND } from '@/components/GemaraText';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
@@ -55,6 +57,15 @@ const Experiential = () => {
   const { dictionary } = useDictionary();
   const { markWordAsLearned } = useUserWords();
   const lookup = useDictLookup();
+  const [params, setParams] = useSearchParams();
+  const trackMode = params.get('mode') === 'track';
+  const setTrack = (on: boolean) => { haptic(); setParams((p) => { const n = new URLSearchParams(p); on ? n.set('mode', 'track') : n.delete('mode'); return n; }, { replace: true }); };
+  const [punct, setPunct] = useState(true);
+  const [structOn, setStructOn] = useState(true);
+  const { goal, save: saveGoal } = useStudyGoal();
+  const openGoalPage = (g: Goal, d: string, a: 'a' | 'b') => {
+    setCorpus(g.corpus); setSederId(g.seder_id); setMasechetId(g.masechet_id); setDafId(d); setAmudId(a);
+  };
 
   const [corpus, setCorpus] = useState<'bavli' | 'yerushalmi'>('bavli');
   const CORPUS = corpus === 'bavli' ? SHAS : YERUSHALMI;
@@ -250,6 +261,8 @@ const Experiential = () => {
     <GemaraText
       lines={lines}
       studyMode={studyMode}
+      punctuation={punct}
+      structure={structOn}
       savedWords={saved}
       onSave={(entry) =>
         saveWord({ word: entry.aramaic, hebrew: entry.hebrew, context: entry.culturalContext ?? '' })
@@ -362,6 +375,7 @@ const Experiential = () => {
 
             {/* Selectors + mode toggle */}
             <div className="flex flex-wrap items-center gap-2">
+              {!trackMode && (<>
               <Select value={corpus} onValueChange={(v) => setCorpus(v as 'bavli' | 'yerushalmi')}>
                 <SelectTrigger className="w-[150px] bg-card" aria-label="תלמוד">
                   <SelectValue placeholder="תלמוד" />
@@ -417,6 +431,7 @@ const Experiential = () => {
                   <SelectItem value="b">עמוד ב'</SelectItem>
                 </SelectContent>
               </Select>
+              </>)}
 
               <button
                 onClick={() => { haptic(); setFullText((v) => !v); }}
@@ -444,16 +459,59 @@ const Experiential = () => {
           </div>
         </div>
 
+        <div className="max-w-6xl mx-auto px-4 pt-5 space-y-4">
+          <div className="relative glass rounded-full p-1 grid grid-cols-2 max-w-sm mx-auto">
+            {[{ on: false, label: 'לימוד חופשי' }, { on: true, label: 'המסלול שלי 🎯' }].map((t) => (
+              <button key={t.label} onClick={() => setTrack(t.on)} className={`relative z-10 rounded-full py-2 text-sm font-semibold transition-colors ${trackMode === t.on ? 'text-primary-foreground' : 'text-muted-foreground'}`}>
+                {trackMode === t.on && <motion.span layoutId="mode-pill" className="absolute inset-0 -z-10 rounded-full bg-primary shadow-lg" transition={{ type: 'spring', stiffness: 400, damping: 30 }} />}
+                {t.label}
+              </button>
+            ))}
+          </div>
+          <AnimatePresence mode="wait">
+            {trackMode && (
+              <motion.div key="track" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>
+                <StudyTrack current={`${dafId}${amudId}`} onOpen={openGoalPage} />
+              </motion.div>
+            )}
+          </AnimatePresence>
+          <div className="flex flex-wrap items-center gap-2 justify-center">
+            <label className="flex items-center gap-2 glass rounded-full px-3 py-1.5 text-xs font-medium text-foreground">
+              הצג פיסוק <Switch checked={punct} onCheckedChange={setPunct} aria-label="הצג פיסוק" />
+            </label>
+            <label className="flex items-center gap-2 glass rounded-full px-3 py-1.5 text-xs font-medium text-foreground">
+              הדגשות מבנה <Switch checked={structOn} onCheckedChange={setStructOn} aria-label="הדגשות מבנה" />
+            </label>
+            {structOn && STRUCT_LEGEND.map((l) => (
+              <span key={l.label} className={`text-[11px] rounded-full px-2 py-0.5 ring-1 ${l.cls}`}>{l.label}</span>
+            ))}
+          </div>
+        </div>
+
         {/* Split screen */}
         <div className={`max-w-6xl mx-auto px-4 py-6 grid grid-cols-1 gap-5 ${fullText ? '' : 'lg:grid-cols-2'}`}>
           {/* Panel 1 — quiz / video */}
           <div className={`lg:order-2 ${fullText ? 'hidden' : ''}`}>
             <div className="bg-card rounded-2xl border border-border shadow-soft p-4 h-full">
               <Tabs defaultValue="quiz">
-                <TabsList className="w-full grid grid-cols-2">
+                <TabsList className="w-full grid grid-cols-3">
                   <TabsTrigger value="quiz">חידון המילים</TabsTrigger>
+                  <TabsTrigger value="ai">מבחן הבנה ✨</TabsTrigger>
                   <TabsTrigger value="video">סרטון הסבר</TabsTrigger>
                 </TabsList>
+
+                <TabsContent value="ai" className="mt-4">
+                  <AIPageQuiz
+                    title={`${corpus === 'bavli' ? 'בבלי' : 'ירושלמי'} · מסכת ${masechet.label} · ${dafLabel} ${amudLabel}`}
+                    lines={lines}
+                    onPassed={() => {
+                      const key = `${dafId}${amudId}`;
+                      if (!goal || goal.masechet_id !== masechetId || goal.corpus !== corpus || goal.completed?.[key]) return;
+                      saveGoal.mutate({ ...goal, completed: { ...goal.completed, [key]: new Date().toISOString() } });
+                      toast.success('העמוד נרשם כנלמד במסלול שלך! 🎉');
+                    }}
+                  />
+                </TabsContent>
 
                 <TabsContent value="quiz" className="mt-4">
                   {!quiz.length ? (
