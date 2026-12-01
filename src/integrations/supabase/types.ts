@@ -21,6 +21,7 @@ export type Database = {
           unlocked_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           achievement_type: string
           id?: string
@@ -43,6 +44,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           activity_id: string
           celebration_type?: string
@@ -76,6 +78,7 @@ export type Database = {
           result: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           context?: string | null
           created_at?: string
@@ -101,6 +104,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           free_used?: number
           paid_used?: number
@@ -126,6 +130,7 @@ export type Database = {
           submitted_at: string
           total: number
         }
+        ComputedFields: never
         Insert: {
           assignment_id: string
           details?: Json | null
@@ -163,22 +168,23 @@ export type Database = {
           due_at: string | null
           id: string
           mode: string
-          questions: Json
-          settings: Json
+          questions: NonNullable<Json>
+          settings: NonNullable<Json>
           source: Json | null
           teacher_id: string
           title: string
           type: string
           word_ids: number[]
         }
+        ComputedFields: never
         Insert: {
           class_id: string
           created_at?: string
           due_at?: string | null
           id?: string
           mode?: string
-          questions?: Json
-          settings?: Json
+          questions?: NonNullable<Json>
+          settings?: NonNullable<Json>
           source?: Json | null
           teacher_id: string
           title: string
@@ -191,8 +197,8 @@ export type Database = {
           due_at?: string | null
           id?: string
           mode?: string
-          questions?: Json
-          settings?: Json
+          questions?: NonNullable<Json>
+          settings?: NonNullable<Json>
           source?: Json | null
           teacher_id?: string
           title?: string
@@ -213,17 +219,18 @@ export type Database = {
         Row: {
           created_at: string
           id: string
-          messages: Json
+          messages: NonNullable<Json>
           page_text: string
           page_title: string
           title: string
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
-          messages?: Json
+          messages?: NonNullable<Json>
           page_text?: string
           page_title: string
           title?: string
@@ -233,7 +240,7 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
-          messages?: Json
+          messages?: NonNullable<Json>
           page_text?: string
           page_title?: string
           title?: string
@@ -251,6 +258,7 @@ export type Database = {
           subject: string | null
           teacher_id: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           class_id: string
@@ -276,6 +284,7 @@ export type Database = {
           joined_at: string
           student_id: string
         }
+        ComputedFields: never
         Insert: {
           class_id: string
           id?: string
@@ -308,6 +317,7 @@ export type Database = {
           school_id: string | null
           teacher_id: string
         }
+        ComputedFields: never
         Insert: {
           class_code: string
           created_at?: string
@@ -345,6 +355,7 @@ export type Database = {
           id: number
           word_type: string
         }
+        ComputedFields: never
         Insert: {
           aramaic: string
           created_at?: string
@@ -376,6 +387,7 @@ export type Database = {
           target_value: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           bonus_xp?: number
           claimed?: boolean
@@ -411,6 +423,7 @@ export type Database = {
           recipient_id: string
           sender_id: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -441,10 +454,11 @@ export type Database = {
           host_id: string
           host_score: number
           id: string
-          questions: Json
+          questions: NonNullable<Json>
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -456,7 +470,7 @@ export type Database = {
           host_id: string
           host_score?: number
           id?: string
-          questions?: Json
+          questions?: NonNullable<Json>
           status?: string
           updated_at?: string
         }
@@ -471,7 +485,7 @@ export type Database = {
           host_id?: string
           host_score?: number
           id?: string
-          questions?: Json
+          questions?: NonNullable<Json>
           status?: string
           updated_at?: string
         }
@@ -486,6 +500,7 @@ export type Database = {
           message: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string | null
@@ -512,6 +527,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           friend_id: string
@@ -561,6 +577,7 @@ export type Database = {
           words_mastered: number
           xp_multiplier_remaining: number
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           coin_multiplier_remaining?: number
@@ -638,6 +655,7 @@ export type Database = {
           user_agent: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           auth: string
           created_at?: string
@@ -667,6 +685,7 @@ export type Database = {
           school_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           joined_at?: string
@@ -696,6 +715,7 @@ export type Database = {
           name: string
           school_code: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -720,6 +740,7 @@ export type Database = {
           week_number: number
           year: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           final_points?: number
@@ -742,7 +763,7 @@ export type Database = {
       }
       study_goals: {
         Row: {
-          completed: Json
+          completed: NonNullable<Json>
           corpus: string
           created_at: string
           masechet_id: string
@@ -751,8 +772,9 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          completed?: Json
+          completed?: NonNullable<Json>
           corpus?: string
           created_at?: string
           masechet_id: string
@@ -762,7 +784,7 @@ export type Database = {
           user_id: string
         }
         Update: {
-          completed?: Json
+          completed?: NonNullable<Json>
           corpus?: string
           created_at?: string
           masechet_id?: string
@@ -785,6 +807,7 @@ export type Database = {
           sender_id: string | null
           title: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -817,6 +840,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           activity_data?: Json | null
           activity_type: string
@@ -839,6 +863,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -858,6 +883,7 @@ export type Database = {
           user_id: string
           word_id: number
         }
+        ComputedFields: never
         Insert: {
           id?: string
           learned_at?: string
@@ -895,12 +921,12 @@ export type Database = {
       }
       claim_teacher_role: { Args: { _code: string }; Returns: boolean }
       consume_ai_use: { Args: { _pay: boolean }; Returns: Json }
-      economy_open: { Args: never; Returns: undefined }
+      economy_open: { Args: Record<PropertyKey, never>; Returns: undefined }
       exchange_currency: {
         Args: { _amount: number; _direction: string }
         Returns: Json
       }
-      grant_pass_daily_perk: { Args: never; Returns: Json }
+      grant_pass_daily_perk: { Args: Record<PropertyKey, never>; Returns: Json }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -938,7 +964,7 @@ export type Database = {
           host_id: string
           host_score: number
           id: string
-          questions: Json
+          questions: NonNullable<Json>
           status: string
           updated_at: string
         }[]
@@ -954,7 +980,7 @@ export type Database = {
         Returns: Json
       }
       purchase_shop_item: { Args: { _item: string }; Returns: Json }
-      spin_wheel: { Args: never; Returns: Json }
+      spin_wheel: { Args: Record<PropertyKey, never>; Returns: Json }
       submit_assignment: {
         Args: {
           _assignment_id: string
@@ -963,9 +989,12 @@ export type Database = {
         }
         Returns: Json
       }
-      sync_words_mastered: { Args: never; Returns: number }
-      update_quiz_streak: { Args: never; Returns: undefined }
-      use_power_up_5050: { Args: never; Returns: Json }
+      sync_words_mastered: { Args: Record<PropertyKey, never>; Returns: number }
+      update_quiz_streak: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      use_power_up_5050: { Args: Record<PropertyKey, never>; Returns: Json }
     }
     Enums: {
       app_role: "admin" | "moderator" | "user" | "teacher"
