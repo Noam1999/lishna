@@ -17,6 +17,7 @@ const BetaWelcomePopup = () => {
   const handleClose = () => {
     sessionStorage.setItem(BETA_POPUP_KEY, 'true');
     setOpen(false);
+    window.dispatchEvent(new Event('lishna:beta-dismissed'));
   };
 
   return (

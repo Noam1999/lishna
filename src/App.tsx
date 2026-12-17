@@ -12,6 +12,7 @@ import Navigation from "@/components/Navigation";
 import GuestBanner from "@/components/GuestBanner";
 import FeedbackButton from "@/components/FeedbackButton";
 import BetaWelcomePopup from "@/components/BetaWelcomePopup";
+import SiteTourDialog from "@/components/SiteTourDialog";
 import Home from "./pages/Home";
 import Auth from "./pages/Auth";
 import ResetPassword from "./pages/ResetPassword";
@@ -91,6 +92,7 @@ const App = () => (
             <Analytics />
             <BrowserRouter>
               <BetaWelcomePopup />
+              <SiteTourDialog />
               <GuestBanner />
               <AnimatedRoutes />
               <RewardFlight />

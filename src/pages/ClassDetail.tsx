@@ -11,7 +11,7 @@ import { Switch } from '@/components/ui/switch';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useDictionary, removeNiqqud } from '@/contexts/DictionaryContext';
-import { SHAS, dapimOf, findMasechet, gematria } from '@/data/shas';
+import { SHAS, dapimOf, amudimOf, amudimAt, findMasechet, gematria } from '@/data/shas';
 import PageTransition from '@/components/PageTransition';
 import PublicProfileDialog from '@/components/PublicProfileDialog';
 import { sendPushTo } from '@/lib/push';
@@ -123,6 +123,14 @@ const ClassDetail = () => {
 
   const { seder, masechet } = findMasechet(sederId, masechetId);
   const dapim = dapimOf(masechet);
+  const availableAmudim = amudimAt(masechet, daf);
+  useEffect(() => {
+    const pages = amudimOf(masechet);
+    if (pages.length && !pages.includes(`${daf}${amud}`)) {
+      const next = pages.find((k) => k.slice(0, -1) === daf) ?? pages[0];
+      setDaf(next.slice(0, -1)); setAmud(next.slice(-1) as 'a' | 'b');
+    }
+  }, [masechet, daf, amud]);
 
   const wordMap = useMemo(() => {
     const m: Record<number, { aramaic: string; hebrew: string }> = {};
@@ -196,6 +204,7 @@ const ClassDetail = () => {
     if (!user || !cls || !title.trim()) { toast.error('נדרשת כותרת'); return; }
     if (mode === 'vocab' && selectedWords.size < 4) { toast.error('בחר לפחות 4 מילים'); return; }
     if (mode === 'gemara' && validGemara.length < 1) { toast.error('הוסף לפחות שאלה אחת מלאה'); return; }
+    if (mode === 'gemara' && !amudimOf(masechet).includes(`${daf}${amud}`)) { toast.error('בחר עמוד זמין במסכת'); return; }
     setBusy(true);
     const payload = {
       class_id: cls.id, teacher_id: user.id, title: title.trim(), type,
@@ -619,8 +628,7 @@ const ClassDetail = () => {
                     {dapim.length === 0 ? <option value="2">אין דפים</option> : dapim.map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
                   </select>
                   <select value={amud} onChange={(e) => setAmud(e.target.value as 'a' | 'b')} className="rounded-lg border border-border bg-background p-2 text-sm">
-                    <option value="a">עמוד א</option>
-                    <option value="b">עמוד ב</option>
+                    {availableAmudim.map((a) => <option key={a} value={a}>{a === 'a' ? 'עמוד א' : 'עמוד ב'}</option>)}
                   </select>
                 </div>
 

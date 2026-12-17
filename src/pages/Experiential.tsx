@@ -25,7 +25,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { SEDARIM, type GlossWord, type QuizQuestion } from '@/data/experiential';
-import { SHAS, dapimOf, gematria } from '@/data/shas';
+import { SHAS, dapimOf, amudimOf, amudimAt, gematria } from '@/data/shas';
 import { YERUSHALMI } from '@/data/yerushalmi';
 import { fetchSefariaAmud } from '@/lib/sefaria';
 import GemaraText, { useDictLookup } from '@/components/GemaraText';
@@ -108,6 +108,7 @@ const Experiential = () => {
   const seder = CORPUS.find((s) => s.id === sederId) ?? CORPUS[0];
   const masechet = seder.masechtot.find((x) => x.id === masechetId) ?? seder.masechtot[0];
   const dapim = useMemo(() => dapimOf(masechet), [masechet]);
+  const availableAmudim = amudimAt(masechet, dafId);
 
   const [studyMode, setStudyMode] = useState(true);
   const [fullText, setFullText] = useState(false);
@@ -127,8 +128,12 @@ const Experiential = () => {
     if (!seder.masechtot.some((x) => x.id === masechetId)) setMasechetId(seder.masechtot[0].id);
   }, [sederId, corpus]);
   useEffect(() => {
-    if (!dapim.some((d) => d.id === dafId)) setDafId(dapim[0]?.id ?? '2');
-  }, [masechetId, corpus]);
+    const pages = amudimOf(masechet);
+    if (pages.length && !pages.includes(`${dafId}${amudId}`)) {
+      const valid = pages.find((k) => k.slice(0, -1) === dafId) ?? pages[0];
+      setDafId(valid.slice(0, -1)); setAmudId(valid.slice(-1) as 'a' | 'b');
+    }
+  }, [masechet, dafId, amudId]);
 
   // ---- Sefaria text ----
   const [lines, setLines] = useState<string[]>([]);
@@ -139,6 +144,7 @@ const Experiential = () => {
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
+      if (masechet.sefaria && !amudimOf(masechet).includes(`${dafId}${amudId}`)) return;
       if (!masechet.sefaria) {
         setLines([]);
         setLoadError(
@@ -151,7 +157,7 @@ const Experiential = () => {
       setLoading(true);
       setLoadError(null);
       try {
-        const { lines: fetched } = await fetchSefariaAmud(masechet.sefaria, dafId, amudId);
+        const { lines: fetched } = await fetchSefariaAmud(masechet.sefaria, dafId, amudId, masechet.pageRefs);
         if (!cancelled) setLines(fetched);
       } catch {
         if (!cancelled) {
@@ -398,7 +404,11 @@ const Experiential = () => {
               </Select>
 
 
-              <Select value={masechetId} onValueChange={setMasechetId}>
+              <Select value={masechetId} onValueChange={(id) => {
+                const first = amudimOf(seder.masechtot.find((m) => m.id === id)!)[0];
+                setMasechetId(id);
+                if (first) { setDafId(first.slice(0, -1)); setAmudId(first.slice(-1) as 'a' | 'b'); }
+              }}>
                 <SelectTrigger className="w-[150px] bg-card" aria-label="מסכת">
                   <SelectValue placeholder="מסכת" />
                 </SelectTrigger>
@@ -427,8 +437,7 @@ const Experiential = () => {
                   <SelectValue placeholder="עמוד" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="a">עמוד א'</SelectItem>
-                  <SelectItem value="b">עמוד ב'</SelectItem>
+                  {availableAmudim.map((a) => <SelectItem key={a} value={a}>{a === 'a' ? "עמוד א'" : "עמוד ב'"}</SelectItem>)}
                 </SelectContent>
               </Select>
               </>)}

@@ -1,4 +1,5 @@
 // Jerusalem Talmud (Vilna) index for the "לימוד חווייתי" feature.
+import { YERUSHALMI_PAGE_REFS } from './sefariaPages';
 import type { ShasMasechet, ShasSeder } from './shas';
 
 const y = (id: string, label: string, sefaria: string, lastDaf: number): ShasMasechet => ({
@@ -6,6 +7,8 @@ const y = (id: string, label: string, sefaria: string, lastDaf: number): ShasMas
   label,
   sefaria: sefaria ? `Jerusalem Talmud ${sefaria}` : '',
   lastDaf,
+  startDaf: 1,
+  pageRefs: YERUSHALMI_PAGE_REFS[id],
 });
 
 export const YERUSHALMI: ShasSeder[] = [
@@ -20,7 +23,7 @@ export const YERUSHALMI: ShasSeder[] = [
       y('sheviit', 'שביעית', 'Sheviit', 31),
       y('terumot', 'תרומות', 'Terumot', 59),
       y('maasrot', 'מעשרות', 'Maasrot', 26),
-      y('maaser-sheni', 'מעשר שני', 'Maaser Sheni', 31),
+      y('maaser-sheni', 'מעשר שני', 'Maaser Sheni', 33),
       y('challah', 'חלה', 'Challah', 28),
       y('orlah', 'ערלה', 'Orlah', 20),
       y('bikkurim', 'ביכורים', 'Bikkurim', 13),
@@ -61,13 +64,13 @@ export const YERUSHALMI: ShasSeder[] = [
     id: 'nezikin',
     label: 'סדר נזיקין',
     masechtot: [
-      y('bava-kamma', 'בבא קמא', 'Bava Kamma', 40),
+      y('bava-kamma', 'בבא קמא', 'Bava Kamma', 44),
       y('bava-metzia', 'בבא מציעא', 'Bava Metzia', 37),
       y('bava-batra', 'בבא בתרא', 'Bava Batra', 34),
       y('sanhedrin', 'סנהדרין', 'Sanhedrin', 57),
       y('makkot', 'מכות', 'Makkot', 9),
       y('shevuot', 'שבועות', 'Shevuot', 44),
-      y('avodah-zarah', 'עבודה זרה', 'Avodah Zarah', 45),
+      y('avodah-zarah', 'עבודה זרה', 'Avodah Zarah', 37),
       y('horayot', 'הוריות', 'Horayot', 19),
     ],
   },

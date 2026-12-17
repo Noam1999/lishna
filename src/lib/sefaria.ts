@@ -1,6 +1,8 @@
 // Sefaria API loader for the "לימוד חווייתי" feature.
 // Text is always rendered natively inside the app — no external redirects.
 // Supports both Talmud Bavli ("Berakhot") and Yerushalmi ("Jerusalem Talmud Berakhot").
+import { SHAS } from '@/data/shas';
+import { YERUSHALMI } from '@/data/yerushalmi';
 
 const stripHtml = (s: string) =>
   s
@@ -30,23 +32,24 @@ const fetchRef = async (ref: string): Promise<string[]> => {
   );
   if (!res.ok) throw new Error(`Sefaria ${res.status}`);
   const json = await res.json();
+  if (json?.error) throw new Error('Invalid Sefaria reference');
   return flatten(json?.he).map(stripHtml).filter(Boolean);
 };
 
 export const fetchSefariaAmud = async (
   sefariaName: string,
   daf: string,
-  amud: 'a' | 'b'
+  amud: 'a' | 'b',
+  pageRefs?: Record<string, string[]>
 ): Promise<SefariaText> => {
-  const ref = `${sefariaName}.${daf}${amud}`;
+  pageRefs ??= [...SHAS, ...YERUSHALMI].flatMap((s) => s.masechtot).find((m) => m.sefaria === sefariaName)?.pageRefs;
+  const mapped = pageRefs?.[`${daf}${amud}`];
+  if (pageRefs && !mapped?.length) throw new Error('Unavailable page');
+  const ref = mapped?.join('|') ?? `${sefariaName}.${daf}${amud}`;
   const cached = cache.get(ref);
   if (cached) return cached;
 
-  let lines = await fetchRef(ref);
-  if (!lines.length) {
-    // Yerushalmi pages are sometimes only addressable by chapter:halakhah
-    lines = await fetchRef(`${sefariaName}.${daf}`);
-  }
+  const lines = (await Promise.all((mapped ?? [ref]).map(fetchRef))).flat();
   if (!lines.length) throw new Error('empty');
   const result = { ref, lines };
   cache.set(ref, result);

@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Target, Settings2, Loader2, Sparkles, CheckCircle2, XCircle, Trophy, Gem, BookOpenCheck } from 'lucide-react';
+import { Target, Settings2, Loader2, Sparkles, CheckCircle2, XCircle, Trophy, Gem, BookOpenCheck, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { SHAS, dapimOf, gematria } from '@/data/shas';
+import { SHAS, amudimOf, gematria } from '@/data/shas';
+import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel } from '@/components/ui/alert-dialog';
 import { YERUSHALMI } from '@/data/yerushalmi';
 import { haptic } from '@/lib/haptics';
 import { sfxCorrect, sfxIncorrect } from '@/lib/audio';
@@ -45,7 +46,17 @@ export const useStudyGoal = () => {
     onSuccess: (g) => qc.setQueryData(key, g),
     onError: () => toast.error('לא הצלחנו לשמור את היעד'),
   });
-  return { goal: q.data, loading: q.isLoading, save };
+  const deleteGoal = useMutation({
+    mutationFn: async () => {
+      if (!user) throw new Error('Sign in required');
+      const { data, error } = await supabase.from('study_goals').delete().eq('user_id', user.id).select('user_id');
+      if (error) throw error;
+      if (!data?.length) throw new Error('Goal was not deleted');
+    },
+    onSuccess: () => { qc.setQueryData(key, null); toast.success('היעד נמחק. אפשר לקבוע יעד חדש'); },
+    onError: () => toast.error('לא הצלחנו למחוק את היעד. נסה שוב'),
+  });
+  return { goal: q.data, loading: q.isLoading, save, deleteGoal };
 };
 
 interface TrackProps {
@@ -54,7 +65,8 @@ interface TrackProps {
 }
 
 export const StudyTrack = ({ current, onOpen }: TrackProps) => {
-  const { goal, loading, save } = useStudyGoal();
+  const { goal, loading, save, deleteGoal } = useStudyGoal();
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<Goal>({ corpus: 'bavli', seder_id: 'zeraim', masechet_id: 'berakhot', pace: 'daf_week', completed: {} });
   const opened = useRef(false);
@@ -62,12 +74,12 @@ export const StudyTrack = ({ current, onOpen }: TrackProps) => {
   const C = corpusOf(goal?.corpus ?? 'bavli');
   const seder = C.find((s) => s.id === goal?.seder_id) ?? C[0];
   const masechet = seder.masechtot.find((m) => m.id === goal?.masechet_id) ?? seder.masechtot[0];
-  const amudim = useMemo(() => dapimOf(masechet).flatMap((d) => [`${d.id}a`, `${d.id}b`]), [masechet]);
+  const amudim = useMemo(() => amudimOf(masechet), [masechet]);
   const done = goal?.completed ?? {};
   const next = amudim.find((k) => !done[k]) ?? amudim[amudim.length - 1];
   const target = PACES[goal?.pace ?? 'daf_week']?.target ?? 2;
   const ws = weekStart();
-  const weekDone = Object.values(done).filter((t) => Date.parse(t) >= ws).length;
+  const weekDone = amudim.filter((k) => done[k] && Date.parse(done[k]) >= ws).length;
   const totalDone = amudim.filter((k) => done[k]).length;
 
   const open = (k: string) => goal && onOpen(goal, k.slice(0, -1), k.slice(-1) as 'a' | 'b');
@@ -147,6 +159,9 @@ export const StudyTrack = ({ current, onOpen }: TrackProps) => {
         <button onClick={() => { setDraft(goal); setEditing(true); }} className="w-9 h-9 rounded-full glass flex items-center justify-center shrink-0" aria-label="שינוי יעד">
           <Settings2 className="w-4 h-4 text-muted-foreground" />
         </button>
+        <button onClick={() => setConfirmDelete(true)} className="w-9 h-9 rounded-full glass flex items-center justify-center shrink-0 text-destructive" aria-label="מחק יעד">
+          <Trash2 className="w-4 h-4" />
+        </button>
       </div>
       <div className="flex flex-wrap gap-1 mt-4 max-h-24 overflow-y-auto p-0.5">
         {amudim.map((k, i) => (
@@ -156,11 +171,25 @@ export const StudyTrack = ({ current, onOpen }: TrackProps) => {
             aria-label={amudLabel(k)} />
         ))}
       </div>
-      {next !== current && !done[next] && (
+      {next && next !== current && !done[next] && (
         <Button size="sm" variant="outline" className="rounded-full mt-3" onClick={() => open(next)}>
           <BookOpenCheck className="w-4 h-4" /> לעמוד הבא שלי: {amudLabel(next)}
         </Button>
       )}
+      <AlertDialog open={confirmDelete} onOpenChange={(v) => { if (!deleteGoal.isPending) setConfirmDelete(v); }}>
+        <AlertDialogContent className="glass rounded-3xl max-w-sm" dir="rtl">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-right">למחוק את יעד הלימוד?</AlertDialogTitle>
+            <AlertDialogDescription className="text-right">ההתקדמות שלך ביעד זה תאופס. תוכל לקבוע יעד חדש בכל שלב. שיחות החברותא לא יימחקו.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2">
+            <AlertDialogCancel disabled={deleteGoal.isPending} className="rounded-full">ביטול</AlertDialogCancel>
+            <Button variant="destructive" className="rounded-full" disabled={deleteGoal.isPending} onClick={() => deleteGoal.mutate(undefined, { onSuccess: () => { opened.current = false; setEditing(false); setConfirmDelete(false); setDraft({ ...draft, completed: {} }); } })}>
+              {deleteGoal.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : 'כן, מחק יעד'}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </motion.div>
   );
 };

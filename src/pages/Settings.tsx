@@ -22,6 +22,7 @@ import QuizTimerSetting from '@/components/settings/QuizTimerSetting';
 import NotificationSettings from '@/components/settings/NotificationSettings';
 import Footer from '@/components/Footer';
 import PageTransition from '@/components/PageTransition';
+import { openSiteTour } from '@/components/SiteTourDialog';
 
 const feedbackTypes = [
   { value: 'bug', label: 'באג 🐛', icon: Bug },
@@ -106,6 +107,10 @@ const Settings = () => {
       </div>
 
       <div className="px-6 py-6 space-y-6 max-w-2xl mx-auto">
+        <div className="glass rounded-3xl p-5 flex items-center justify-between gap-3">
+          <div><h2 className="font-semibold text-foreground">מכירים את לישנא</h2><p className="text-sm text-muted-foreground">סיור קצר בכל כלי הלימוד באתר</p></div>
+          <Button variant="outline" className="glass rounded-full shrink-0" onClick={openSiteTour}>פתח מדריך</Button>
+        </div>
         {/* Appearance Section */}
         <div className="space-y-4">
           <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">תצוגה</h2>

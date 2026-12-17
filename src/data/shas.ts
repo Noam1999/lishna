@@ -1,3 +1,5 @@
+import { SHEKALIM_DAF_YOMI } from './sefariaPages';
+
 // Full Babylonian Talmud (Vilna) index for the "לימוד חווייתי" feature.
 
 export interface ShasMasechet {
@@ -5,8 +7,13 @@ export interface ShasMasechet {
   sefaria: string;
   id: string;
   label: string;
-  /** Last daf (pages run 2a .. lastDaf b). 0 = no Babylonian Talmud. */
+  /** Last daf. 0 = no text in this corpus. */
   lastDaf: number;
+  startDaf?: number;
+  startAmud?: 'a' | 'b';
+  lastAmud?: 'a' | 'b';
+  /** Explicit Sefaria mapping for alternate pagination (e.g. Yerushalmi). */
+  pageRefs?: Record<string, string[]>;
 }
 
 export interface ShasSeder {
@@ -15,11 +22,12 @@ export interface ShasSeder {
   masechtot: ShasMasechet[];
 }
 
-const m = (id: string, label: string, sefaria: string, lastDaf: number): ShasMasechet => ({
+const m = (id: string, label: string, sefaria: string, lastDaf: number, bounds: Partial<ShasMasechet> = {}): ShasMasechet => ({
   id,
   label,
   sefaria,
   lastDaf,
+  ...bounds,
 });
 
 export const SHAS: ShasSeder[] = [
@@ -27,7 +35,7 @@ export const SHAS: ShasSeder[] = [
     id: 'zeraim',
     label: 'סדר זרעים',
     masechtot: [
-      m('berakhot', 'ברכות', 'Berakhot', 64),
+      m('berakhot', 'ברכות', 'Berakhot', 64, { lastAmud: 'a' }),
       m('peah', 'פאה', '', 0),
       m('demai', 'דמאי', '', 0),
       m('kilayim', 'כלאים', '', 0),
@@ -45,17 +53,17 @@ export const SHAS: ShasSeder[] = [
     label: 'סדר מועד',
     masechtot: [
       m('shabbat', 'שבת', 'Shabbat', 157),
-      m('eruvin', 'עירובין', 'Eruvin', 105),
+      m('eruvin', 'עירובין', 'Eruvin', 105, { lastAmud: 'a' }),
       m('pesachim', 'פסחים', 'Pesachim', 121),
-      m('shekalim', 'שקלים', 'Shekalim', 22),
-      m('yoma', 'יומא', 'Yoma', 88),
+      m('shekalim', 'שקלים', 'Jerusalem Talmud Shekalim', 22, { pageRefs: SHEKALIM_DAF_YOMI }),
+      m('yoma', 'יומא', 'Yoma', 88, { lastAmud: 'a' }),
       m('sukkah', 'סוכה', 'Sukkah', 56),
       m('beitzah', 'ביצה', 'Beitzah', 40),
-      m('rosh-hashanah', 'ראש השנה', 'Rosh Hashanah', 35),
-      m('taanit', 'תענית', 'Taanit', 31),
-      m('megillah', 'מגילה', 'Megillah', 32),
-      m('moed-katan', 'מועד קטן', 'Moed Katan', 29),
-      m('chagigah', 'חגיגה', 'Chagigah', 27),
+      m('rosh-hashanah', 'ראש השנה', 'Rosh Hashanah', 35, { lastAmud: 'a' }),
+      m('taanit', 'תענית', 'Taanit', 31, { lastAmud: 'a' }),
+      m('megillah', 'מגילה', 'Megillah', 32, { lastAmud: 'a' }),
+      m('moed-katan', 'מועד קטן', 'Moed Katan', 29, { lastAmud: 'a' }),
+      m('chagigah', 'חגיגה', 'Chagigah', 27, { lastAmud: 'a' }),
     ],
   },
   {
@@ -76,7 +84,7 @@ export const SHAS: ShasSeder[] = [
     label: 'סדר נזיקין',
     masechtot: [
       m('bava-kamma', 'בבא קמא', 'Bava Kamma', 119),
-      m('bava-metzia', 'בבא מציעא', 'Bava Metzia', 119),
+      m('bava-metzia', 'בבא מציעא', 'Bava Metzia', 119, { lastAmud: 'a' }),
       m('bava-batra', 'בבא בתרא', 'Bava Batra', 176),
       m('sanhedrin', 'סנהדרין', 'Sanhedrin', 113),
       m('makkot', 'מכות', 'Makkot', 24),
@@ -84,7 +92,7 @@ export const SHAS: ShasSeder[] = [
       m('eduyot', 'עדויות', '', 0),
       m('avodah-zarah', 'עבודה זרה', 'Avodah Zarah', 76),
       m('avot', 'אבות', '', 0),
-      m('horayot', 'הוריות', 'Horayot', 14),
+      m('horayot', 'הוריות', 'Horayot', 14, { lastAmud: 'a' }),
     ],
   },
   {
@@ -92,14 +100,14 @@ export const SHAS: ShasSeder[] = [
     label: 'סדר קדשים',
     masechtot: [
       m('zevachim', 'זבחים', 'Zevachim', 120),
-      m('menachot', 'מנחות', 'Menachot', 110),
-      m('chullin', 'חולין', 'Chullin', 142),
-      m('bekhorot', 'בכורות', 'Bekhorot', 61),
-      m('arakhin', 'ערכין', 'Arakhin', 34),
-      m('temurah', 'תמורה', 'Temurah', 34),
+      m('menachot', 'מנחות', 'Menachot', 110, { lastAmud: 'a' }),
+      m('chullin', 'חולין', 'Chullin', 142, { lastAmud: 'a' }),
+      m('bekhorot', 'בכורות', 'Bekhorot', 61, { lastAmud: 'a' }),
+      m('arakhin', 'ערכין', 'Arakhin', 34, { lastAmud: 'a' }),
+      m('temurah', 'תמורה', 'Temurah', 34, { lastAmud: 'a' }),
       m('keritot', 'כריתות', 'Keritot', 28),
-      m('meilah', 'מעילה', 'Meilah', 22),
-      m('tamid', 'תמיד', 'Tamid', 33),
+      m('meilah', 'מעילה', 'Meilah', 22, { lastAmud: 'a' }),
+      m('tamid', 'תמיד', 'Tamid', 33, { startDaf: 25, startAmud: 'b' }),
       m('middot', 'מידות', '', 0),
       m('kinnim', 'קינים', '', 0),
     ],
@@ -114,7 +122,7 @@ export const SHAS: ShasSeder[] = [
       m('parah', 'פרה', '', 0),
       m('taharot', 'טהרות', '', 0),
       m('mikvaot', 'מקוואות', '', 0),
-      m('niddah', 'נדה', 'Niddah', 73),
+      m('niddah', 'נדה', 'Niddah', 73, { lastAmud: 'a' }),
       m('makhshirin', 'מכשירין', '', 0),
       m('zavim', 'זבים', '', 0),
       m('tevul-yom', 'טבול יום', '', 0),
@@ -153,10 +161,24 @@ export const gematria = (n: number): string => {
   return `${out.slice(0, -1)}"${out.slice(-1)}`;
 };
 
+/** Shared, exact page list for track progress and all page selectors. */
+export const amudimOf = (masechet: ShasMasechet): string[] => {
+  if (!masechet.lastDaf || !masechet.sefaria) return [];
+  if (masechet.pageRefs) return Object.keys(masechet.pageRefs).sort((a, b) =>
+    Number(a.slice(0, -1)) * 2 + Number(a.endsWith('b')) - Number(b.slice(0, -1)) * 2 - Number(b.endsWith('b')));
+  const start = (masechet.startDaf ?? 2) * 2 + Number(masechet.startAmud === 'b');
+  const end = masechet.lastDaf * 2 + Number((masechet.lastAmud ?? 'b') === 'b');
+  return Array.from({ length: Math.max(0, end - start + 1) }, (_, i) =>
+    `${Math.floor((start + i) / 2)}${(start + i) % 2 ? 'b' : 'a'}`);
+};
+
+export const amudimAt = (masechet: ShasMasechet, daf: string) =>
+  amudimOf(masechet).filter((k) => k.slice(0, -1) === daf).map((k) => k.slice(-1) as 'a' | 'b');
+
 export const dapimOf = (masechet: ShasMasechet) => {
   if (!masechet.lastDaf) return [] as { id: string; label: string }[];
   const list: { id: string; label: string }[] = [];
-  for (let d = 2; d <= masechet.lastDaf; d++) {
+  for (const d of [...new Set(amudimOf(masechet).map((k) => Number(k.slice(0, -1))))]) {
     list.push({ id: String(d), label: `דף ${gematria(d)}` });
   }
   return list;

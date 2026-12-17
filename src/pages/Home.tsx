@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Book, GraduationCap, Brain, Sparkles, LogIn, Flame, Rss, Trophy, Settings, School, ShoppingBag, Inbox, MessageCircle, Shirt, Users, Swords } from 'lucide-react';
+import { Book, GraduationCap, Brain, Sparkles, LogIn, Flame, Rss, Trophy, Settings, School, ShoppingBag, Inbox, MessageCircle, Shirt, Users, Swords, CircleHelp } from 'lucide-react';
+import { openSiteTour } from '@/components/SiteTourDialog';
 import Logo from '@/components/Logo';
 import { useMilestoneTracker } from '@/hooks/useMilestoneTracker';
 import { useNotifications } from '@/hooks/useNotifications';
@@ -148,6 +149,9 @@ const Home = () => {
                 aria-label="הגדרות"
               >
                 <Settings className="w-5 h-5 text-muted-foreground" />
+              </button>
+              <button onClick={openSiteTour} className="w-10 h-10 glass rounded-full flex items-center justify-center active:scale-95 transition-transform" aria-label="מדריך היכרות">
+                <CircleHelp className="w-5 h-5 text-primary" />
               </button>
               {user && (
                 <Link
