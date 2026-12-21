@@ -832,6 +832,34 @@ export type Database = {
         }
         Relationships: []
       }
+      teacher_ai_usage: {
+        Row: {
+          chat_count: number
+          chat_date: string
+          generated_count: number
+          generation_week: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          chat_count?: number
+          chat_date?: string
+          generated_count?: number
+          generation_week?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          chat_count?: number
+          chat_date?: string
+          generated_count?: number
+          generation_week?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_activities: {
         Row: {
           activity_data: Json | null
@@ -921,6 +949,7 @@ export type Database = {
       }
       claim_teacher_role: { Args: { _code: string }; Returns: boolean }
       consume_ai_use: { Args: { _pay: boolean }; Returns: Json }
+      consume_teacher_ai: { Args: { _kind: string }; Returns: Json }
       economy_open: { Args: Record<PropertyKey, never>; Returns: undefined }
       exchange_currency: {
         Args: { _amount: number; _direction: string }
@@ -990,6 +1019,8 @@ export type Database = {
         Returns: Json
       }
       sync_words_mastered: { Args: Record<PropertyKey, never>; Returns: number }
+      teacher_ai_class_context: { Args: { _class_id: string }; Returns: Json }
+      teacher_ai_quota: { Args: Record<PropertyKey, never>; Returns: Json }
       update_quiz_streak: {
         Args: Record<PropertyKey, never>
         Returns: undefined

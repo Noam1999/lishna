@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo } from 'react';
 import { useNavigate, useParams, Link } from 'react-router-dom';
-import { ArrowRight, Plus, Copy, Users, FileText, ClipboardList, Check, ChevronDown, CheckCircle2, XCircle, TrendingUp, AlertTriangle, Settings as SettingsIcon, BookOpen, Clock, Trash2 } from 'lucide-react';
+import { ArrowRight, Plus, Copy, Users, FileText, ClipboardList, Check, ChevronDown, CheckCircle2, XCircle, TrendingUp, AlertTriangle, Settings as SettingsIcon, BookOpen, Clock, Trash2, Sparkles, Loader2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -14,6 +14,8 @@ import { useDictionary, removeNiqqud } from '@/contexts/DictionaryContext';
 import { SHAS, dapimOf, amudimOf, amudimAt, findMasechet, gematria } from '@/data/shas';
 import PageTransition from '@/components/PageTransition';
 import PublicProfileDialog from '@/components/PublicProfileDialog';
+import TeacherAssistant from '@/components/TeacherAssistant';
+import { fetchSefariaAmud } from '@/lib/sefaria';
 import { sendPushTo } from '@/lib/push';
 
 interface ClassRow { id: string; name: string; class_code: string; teacher_id: string; school_id?: string | null; forbidden_words?: string[]; }
@@ -120,6 +122,8 @@ const ClassDetail = () => {
   const [daf, setDaf] = useState('2');
   const [amud, setAmud] = useState<'a' | 'b'>('a');
   const [gq, setGq] = useState<GemaraQuestion[]>([{ q: '', options: ['', '', '', ''], correct: 0 }]);
+  const [generating, setGenerating] = useState(false);
+  const [aiPagesLeft, setAiPagesLeft] = useState<number | null>(null);
 
   const { seder, masechet } = findMasechet(sederId, masechetId);
   const dapim = dapimOf(masechet);
@@ -182,6 +186,48 @@ const ClassDetail = () => {
     }
   };
   useEffect(() => { refresh(); /* eslint-disable-next-line */ }, [id, user?.id]);
+
+  useEffect(() => {
+    if (!createOpen || !isStaff) return;
+    supabase.rpc('teacher_ai_quota').then(({ data }) => {
+      const quota = data as { ok?: boolean; pages_left?: number } | null;
+      if (quota?.ok && typeof quota.pages_left === 'number') setAiPagesLeft(quota.pages_left);
+    });
+  }, [createOpen, isStaff]);
+
+  const generateAiQuestions = async () => {
+    if (!cls || generating || aiPagesLeft === 0) return;
+    const pageRef = `${masechet.sefaria}.${daf}${amud}`;
+    if (!amudimOf(masechet).includes(`${daf}${amud}`)) { toast.error('בחר עמוד זמין במסכת'); return; }
+    setGenerating(true);
+    try {
+      const page = await fetchSefariaAmud(masechet.sefaria, daf, amud, masechet.pageRefs);
+      const { data, error } = await supabase.functions.invoke('teacher-ai', {
+        body: {
+          mode: 'generate', classId: cls.id, pageRef,
+          title: `מסכת ${masechet.label}, דף ${gematria(Number(daf))} עמוד ${amud === 'a' ? 'א' : 'ב'}`,
+          text: page.lines.join('\n').slice(0, 12000),
+        },
+      });
+      let message = data?.error;
+      if (!message && error) {
+        try { message = (await (error as { context?: Response }).context?.json())?.error; } catch { /* use fallback */ }
+      }
+      if (error || message) {
+        toast.error(message || 'לא הצלחנו לחולל שאלות, נסה שוב');
+        if (data?.usage?.pages_left === 0) setAiPagesLeft(0);
+        return;
+      }
+      const questions = (data.questions as GemaraQuestion[]).slice(0, 5);
+      setGq(questions);
+      if (typeof data.usage?.pages_left === 'number') setAiPagesLeft(data.usage.pages_left);
+      toast.success(`חוללו ${questions.length} שאלות — אפשר לערוך אותן לפני הפרסום`);
+    } catch {
+      toast.error('לא הצלחנו לטעון את הדף או לחולל שאלות');
+    } finally {
+      setGenerating(false);
+    }
+  };
 
   const copyCode = async () => {
     if (!cls) return;
@@ -632,6 +678,16 @@ const ClassDetail = () => {
                   </select>
                 </div>
 
+                <div className="glass rounded-xl p-3 flex items-center justify-between gap-3 border border-primary/20">
+                  <div>
+                    <p className="text-sm font-semibold flex items-center gap-1.5"><Sparkles className="w-4 h-4 text-primary" />מחולל שאלות AI</p>
+                    <p className="text-[11px] text-muted-foreground mt-0.5">עד 5 שאלות על העמוד שנבחר{aiPagesLeft !== null ? ` · נותרו ${aiPagesLeft} דפים השבוע` : ''}</p>
+                  </div>
+                  <Button type="button" variant="outline" size="sm" onClick={generateAiQuestions} disabled={generating || aiPagesLeft === 0} className="shrink-0">
+                    {generating ? <Loader2 className="w-4 h-4 animate-spin" /> : 'חולל שאלות'}
+                  </Button>
+                </div>
+
                 <p className="text-sm font-semibold">שאלות על הדף ({validGemara.length} מוכנות)</p>
                 {gq.map((q, qi) => (
                   <div key={qi} className="border border-border rounded-xl p-3 space-y-2">
@@ -733,6 +789,8 @@ const ClassDetail = () => {
           </div>
         </DialogContent>
       </Dialog>
+
+      {isStaff && <TeacherAssistant classId={cls.id} />}
 
       <PublicProfileDialog
         userId={profileUserId}

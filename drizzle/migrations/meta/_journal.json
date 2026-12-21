@@ -43,6 +43,13 @@
       "when": 1796067148017,
       "tag": "0005_study_goals",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797873314914,
+      "tag": "0006_teacher_ai_quotas_and_class_context",
+      "breakpoints": true
     }
   ]
 }
