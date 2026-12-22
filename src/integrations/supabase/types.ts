@@ -1005,7 +1005,7 @@ export type Database = {
         }
       }
       join_school_by_code: {
-        Args: { _code: string; _name: string }
+        Args: { _code: string; _name?: string }
         Returns: Json
       }
       purchase_shop_item: { Args: { _item: string }; Returns: Json }

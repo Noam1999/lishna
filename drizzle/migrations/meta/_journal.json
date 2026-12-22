@@ -50,6 +50,13 @@
       "when": 1797873314914,
       "tag": "0006_teacher_ai_quotas_and_class_context",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797929802732,
+      "tag": "0007_school_join_preserve_profile_name",
+      "breakpoints": true
     }
   ]
 }

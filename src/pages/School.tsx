@@ -8,6 +8,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import Header from '@/components/Header';
 import PageTransition from '@/components/PageTransition';
+import { joinSchoolSpace, loadSchoolSession } from '@/lib/schoolSession';
 
 type SchoolRow = { id: string; name: string; school_code: string };
 type ClassRow = { id: string; name: string; class_code: string };
@@ -22,15 +23,15 @@ const School = () => {
 
   const loadJoined = async () => {
     if (!user) return;
-    const { data: mem } = await supabase.from('school_members').select('school_id').eq('user_id', user.id).maybeSingle();
-    if (mem?.school_id) {
-      const { data: s } = await supabase.from('schools').select('*').eq('id', mem.school_id).maybeSingle();
-      if (s) {
-        setSchool(s as SchoolRow);
-        const { data: c } = await supabase.from('classes').select('id, name, class_code').eq('school_id', s.id);
+    try {
+      const info = await loadSchoolSession(user.id);
+      if (info) {
+        setSchool({ id: info.id, name: info.name, school_code: info.code });
+        const { data: c, error } = await supabase.from('classes').select('id, name, class_code').eq('school_id', info.id);
+        if (error) throw error;
         setClasses((c as ClassRow[]) || []);
       }
-    }
+    } catch { toast.error('לא ניתן לטעון את המרחב כרגע. נסה שוב'); }
   };
 
   useEffect(() => { loadJoined(); /* eslint-disable-next-line */ }, [user?.id]);
@@ -38,14 +39,12 @@ const School = () => {
   const join = async () => {
     if (!user || !code.trim()) return;
     setLoading(true);
-    const { data: s } = await supabase.from('schools').select('*').eq('school_code', code.trim()).maybeSingle();
-    if (!s) { toast.error('קוד בית ספר לא נמצא'); setLoading(false); return; }
-    await supabase.from('school_members').insert({ user_id: user.id, school_id: s.id });
-    toast.success(`הצטרפת ל${(s as SchoolRow).name}`);
-    setSchool(s as SchoolRow);
-    const { data: c } = await supabase.from('classes').select('id, name, class_code').eq('school_id', (s as SchoolRow).id);
-    setClasses((c as ClassRow[]) || []);
-    setLoading(false);
+    try {
+      const info = await joinSchoolSpace(user.id, code);
+      toast.success(`הצטרפת ל${info.name}`);
+      await loadJoined();
+    } catch { toast.error('הכניסה למרחב נכשלה. בדוק את הקוד ונסה שוב'); }
+    finally { setLoading(false); }
   };
 
   return (

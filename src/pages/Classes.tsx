@@ -11,7 +11,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { generateClassCode } from '@/lib/classCode';
 import {
   SchoolInfo, SCHOOL_CODES, MAX_CLASSES_PER_SCHOOL, MAX_STUDENTS_PER_CLASS,
-  getSchoolSession, setSchoolSession, clearSchoolSession,
+  getSchoolSession, loadSchoolSession, joinSchoolSpace, normalizeSchoolCode, clearSchoolSession,
 } from '@/lib/schoolSession';
 import PageTransition from '@/components/PageTransition';
 
@@ -35,9 +35,7 @@ const Classes = () => {
 
   // School login dialog
   const [schoolOpen, setSchoolOpen] = useState(false);
-  const [step, setStep] = useState<'code' | 'name'>('code');
   const [codeInput, setCodeInput] = useState('');
-  const [nameInput, setNameInput] = useState('');
   const [codeErr, setCodeErr] = useState('');
 
   useEffect(() => { document.title = 'ביה"ס שלי | לישנא'; }, []);
@@ -60,17 +58,13 @@ const Classes = () => {
     setLoading(true);
 
     // Resolve school membership (server is the source of truth, local cache keeps the session)
-    const { data: mem } = await supabase.from('school_members').select('school_id').eq('user_id', user.id).maybeSingle();
     let info: SchoolInfo | null = null;
-    if (mem?.school_id) {
-      const { data: s } = await supabase.from('schools').select('id, name, school_code').eq('id', mem.school_id).maybeSingle();
-      if (s) {
-        const cached = getSchoolSession(user.id);
-        info = { id: s.id, name: s.name, code: s.school_code, teacherName: cached?.teacherName };
-        setSchoolSession(user.id, info);
-      }
-    } else {
-      clearSchoolSession(user.id);
+    try {
+      info = await loadSchoolSession(user.id);
+    } catch {
+      toast.error('לא ניתן לטעון את המרחב כרגע. נסה שוב');
+      setLoading(false);
+      return;
     }
     setSchool(info);
     if (info) await loadSchoolSpace(info);
@@ -112,28 +106,20 @@ const Classes = () => {
     return { avg: Math.round(weighted / totalTasks), count: totalTasks };
   })();
 
-  const handleCodeStep = () => {
-    const code = codeInput.trim();
-    if (!SCHOOL_CODES[code]) { setCodeErr('קוד בית ספר שגוי. אנא פנה לצוות לישנא'); return; }
-    setCodeErr('');
-    setStep('name');
-  };
-
   const handleSchoolJoin = async () => {
-    if (!user || !nameInput.trim()) return;
+    if (!user || busy || !codeInput.trim()) return;
+    if (!SCHOOL_CODES[normalizeSchoolCode(codeInput)]) { setCodeErr('קוד בית ספר שגוי. אנא פנה לצוות לישנא'); return; }
     setBusy(true);
-    const { data, error } = await supabase.rpc('join_school_by_code', {
-      _code: codeInput.trim(), _name: nameInput.trim(),
-    });
-    setBusy(false);
-    const res = data as { error?: string; id?: string; name?: string; code?: string } | null;
-    if (error || !res || res.error) { setStep('code'); setCodeErr('קוד בית ספר שגוי. אנא פנה לצוות לישנא'); return; }
-    const info: SchoolInfo = { id: res.id!, name: res.name!, code: res.code!, teacherName: nameInput.trim() };
-    setSchoolSession(user.id, info);
-    setSchool(info);
-    setSchoolOpen(false); setStep('code'); setCodeInput(''); setNameInput('');
-    toast.success(`ברוך הבא למרחב של ${info.name} 🎓`);
-    refresh();
+    try {
+      const info = await joinSchoolSpace(user.id, codeInput);
+      setSchool(info);
+      setSchoolOpen(false); setCodeInput(''); setCodeErr('');
+      toast.success(`ברוך הבא למרחב של ${info.name} 🎓`);
+      await refresh();
+    } catch (error) {
+      setCodeErr(error instanceof Error && error.message === 'school_not_found'
+        ? 'קוד בית ספר שגוי. אנא פנה לצוות לישנא' : 'הכניסה למרחב נכשלה. נסה שוב');
+    } finally { setBusy(false); }
   };
 
   const handleCreate = async () => {
@@ -216,7 +202,7 @@ const Classes = () => {
           <div className="bg-card rounded-2xl p-5 border border-border">
             <h2 className="font-semibold mb-1 flex items-center gap-2"><SchoolIcon className="w-4 h-4 text-primary" />אתה מורה?</h2>
             <p className="text-sm text-muted-foreground mb-3">הזן את קוד בית הספר כדי להיכנס למרחב הבית ספרי שלך</p>
-            <Button onClick={() => { setSchoolOpen(true); setStep('code'); }}>
+            <Button onClick={() => setSchoolOpen(true)}>
               <KeyRound className="w-4 h-4 ml-2" />כניסה עם קוד בית ספר
             </Button>
           </div>
@@ -231,7 +217,7 @@ const Classes = () => {
                 <div className="flex-1">
                   <h2 className="font-bold text-lg">{school.name}</h2>
                   <p className="text-xs text-muted-foreground">
-                    קוד בית ספר: {school.code}{school.teacherName ? ` · מורה: ${school.teacherName}` : ''}
+                    קוד בית ספר: {school.code}
                   </p>
                 </div>
                 <button
@@ -347,21 +333,20 @@ const Classes = () => {
       </Dialog>
 
       {/* School code login */}
-      <Dialog open={schoolOpen} onOpenChange={(o) => { setSchoolOpen(o); if (!o) { setStep('code'); setCodeInput(''); setNameInput(''); setCodeErr(''); } }}>
+      <Dialog open={schoolOpen} onOpenChange={(o) => { setSchoolOpen(o); if (!o) { setCodeInput(''); setCodeErr(''); } }}>
         <DialogContent dir="rtl" className="max-w-sm">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 justify-end">
-              <span>{step === 'code' ? 'כניסה למרחב בית ספרי' : 'מה שמך?'}</span>
+              <span>כניסה למרחב בית ספרי</span>
               <KeyRound className="w-5 h-5 text-primary" />
             </DialogTitle>
           </DialogHeader>
-          {step === 'code' ? (
             <div className="space-y-4 mt-3">
               <p className="text-sm text-muted-foreground text-right">הזן את קוד בית הספר שקיבלת מצוות לישנא</p>
               <Input
                 value={codeInput}
                 onChange={(e) => { setCodeInput(e.target.value); setCodeErr(''); }}
-                onKeyDown={(e) => { if (e.key === 'Enter') handleCodeStep(); }}
+                onKeyDown={(e) => { if (e.key === 'Enter') handleSchoolJoin(); }}
                 placeholder="קוד בית ספר" inputMode="numeric"
                 className="text-center font-mono text-lg h-12" autoFocus
               />
@@ -369,24 +354,8 @@ const Classes = () => {
                 <motion.p initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }}
                   className="text-sm text-destructive text-center bg-destructive/10 rounded-lg p-2">{codeErr}</motion.p>
               )}
-              <Button onClick={handleCodeStep} disabled={!codeInput.trim()} className="w-full h-12 text-base">המשך</Button>
+              <Button onClick={handleSchoolJoin} disabled={busy || !codeInput.trim()} className="w-full h-12 text-base">כניסה למרחב</Button>
             </div>
-          ) : (
-            <div className="space-y-4 mt-3">
-              <p className="text-sm text-muted-foreground text-right">
-                מתחבר ל<strong>{SCHOOL_CODES[codeInput.trim()]}</strong>. איך לקרוא לך במרחב?
-              </p>
-              <Input
-                value={nameInput}
-                onChange={(e) => setNameInput(e.target.value)}
-                onKeyDown={(e) => { if (e.key === 'Enter') handleSchoolJoin(); }}
-                placeholder="שם המורה" className="text-center h-12" autoFocus maxLength={60}
-              />
-              <Button onClick={handleSchoolJoin} disabled={busy || !nameInput.trim()} className="w-full h-12 text-base">
-                כניסה למרחב
-              </Button>
-            </div>
-          )}
         </DialogContent>
       </Dialog>
     </div>
