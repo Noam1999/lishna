@@ -28,6 +28,7 @@ import { SEDARIM, type GlossWord, type QuizQuestion } from '@/data/experiential'
 import { SHAS, dapimOf, amudimOf, amudimAt, gematria } from '@/data/shas';
 import { YERUSHALMI } from '@/data/yerushalmi';
 import { fetchSefariaAmud } from '@/lib/sefaria';
+import { buildExperientialQuiz } from '@/lib/experientialQuiz';
 import GemaraText, { useDictLookup } from '@/components/GemaraText';
 import { removeNiqqud, useDictionary, type DictionaryWord } from '@/contexts/DictionaryContext';
 import { useUserWords } from '@/hooks/useUserWords';
@@ -193,24 +194,10 @@ const Experiential = () => {
 
 
   // ---- Quiz ----
-  const quiz: QuizQuestion[] = useMemo(() => {
-    if (isDemo) return berakhotAmud.quiz;
-    const pool = matchedWords.slice(0, 5);
-    return pool.map((w) => {
-      const distractors = dictionary
-        .filter((d) => d.id !== w.id && d.hebrew !== w.hebrew)
-        .sort(() => Math.random() - 0.5)
-        .slice(0, 3)
-        .map((d) => d.hebrew);
-      const options = [...distractors, w.hebrew].sort(() => Math.random() - 0.5);
-      return {
-        question: `מה פירוש המילה "${w.aramaic}"?`,
-        options,
-        correct: options.indexOf(w.hebrew),
-        explanation: w.culturalContext,
-      };
-    });
-  }, [isDemo, matchedWords, dictionary]);
+  const quiz: QuizQuestion[] = useMemo(
+    () => buildExperientialQuiz(matchedWords, dictionary),
+    [matchedWords, dictionary]
+  );
 
   const [qIndex, setQIndex] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
