@@ -346,6 +346,36 @@ export type Database = {
           },
         ]
       }
+      course_lesson_progress: {
+        Row: {
+          best_score: number
+          completed_at: string
+          lesson_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          best_score?: number
+          completed_at?: string
+          lesson_id: string
+          user_id: string
+        }
+        Update: {
+          best_score?: number
+          completed_at?: string
+          lesson_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_lesson_progress_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       custom_words: {
         Row: {
           aramaic: string
