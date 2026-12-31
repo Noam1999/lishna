@@ -22,6 +22,8 @@ import Translator from "./pages/Translator";
 import Flashcards from "./pages/Flashcards";
 import Quiz from "./pages/Quiz";
 import QuizSummary from "./pages/QuizSummary";
+import Course from "./pages/Course";
+import CourseLesson from "./pages/CourseLesson";
 import Leaderboard from "./pages/Leaderboard";
 import Feed from "./pages/Feed";
 import NotFound from "./pages/NotFound";
@@ -57,6 +59,8 @@ const AnimatedRoutes = () => {
         <Route path="/flashcards" element={<Flashcards />} />
         <Route path="/quiz" element={<Quiz />} />
         <Route path="/quiz-summary" element={<QuizSummary />} />
+        <Route path="/course" element={<Course />} />
+        <Route path="/course/lesson/:lessonId" element={<CourseLesson />} />
         <Route path="/leaderboard" element={<Leaderboard />} />
         <Route path="/feed" element={<Feed />} />
         <Route path="/admin/feedback" element={<AdminFeedback />} />

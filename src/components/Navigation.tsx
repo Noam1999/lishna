@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
-import { Home, Search, GraduationCap, Brain, School } from 'lucide-react';
+import { Home, Search, GraduationCap, Route, School } from 'lucide-react';
 
 const Navigation = () => {
   const location = useLocation();
@@ -8,7 +8,7 @@ const Navigation = () => {
     { path: '/', label: 'בית', icon: Home },
     { path: '/translator', label: 'תרגומון', icon: Search },
     { path: '/flashcards', label: 'כרטיסיות', icon: GraduationCap },
-    { path: '/quiz', label: 'מבחנים', icon: Brain },
+    { path: '/course', label: 'קורס', icon: Route },
     { path: '/classes', label: 'ביה"ס שלי', icon: School },
   ];
 
@@ -22,7 +22,7 @@ const Navigation = () => {
       <div className="glass glass-pill glass-strong mx-auto max-w-md pointer-events-auto">
         <div className="flex justify-around items-center py-2 px-2">
           {navItems.map(({ path, label, icon: Icon }) => {
-            const isActive = location.pathname === path;
+            const isActive = location.pathname === path || (path === '/course' && location.pathname.startsWith('/course/'));
             return (
               <Link
                 key={path}

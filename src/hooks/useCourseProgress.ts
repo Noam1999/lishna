@@ -8,15 +8,6 @@ export interface CourseProgressEntry {
 }
 
 export type CourseProgress = Record<string, CourseProgressEntry>;
-const STORAGE_KEY = 'lishna:course-progress:v1';
-
-const readGuestProgress = (): CourseProgress => {
-  try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') as CourseProgress;
-  } catch {
-    return {};
-  }
-};
 
 export const useCourseProgress = () => {
   const { user } = useAuth();
@@ -26,7 +17,7 @@ export const useCourseProgress = () => {
   const query = useQuery({
     queryKey,
     queryFn: async (): Promise<CourseProgress> => {
-      if (!user) return readGuestProgress();
+      if (!user) return {};
       const { data, error } = await supabase
         .from('course_lesson_progress')
         .select('lesson_id, best_score, completed_at')
@@ -47,8 +38,6 @@ export const useCourseProgress = () => {
         completedAt: previous?.completedAt ?? new Date().toISOString(),
       };
       if (!user) {
-        const next = { ...readGuestProgress(), [lessonId]: entry };
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
         return entry;
       }
       const { error } = await supabase.from('course_lesson_progress').upsert({

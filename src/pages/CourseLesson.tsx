@@ -1,13 +1,12 @@
 import { useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { BookOpen, Check, CheckCircle, ChevronLeft, Flame, Gift, LockKeyhole, RotateCcw, Trophy, X, XCircle } from 'lucide-react';
+import { BookOpen, Check, CheckCircle, ChevronLeft, Flame, LockKeyhole, RotateCcw, Trophy, X, XCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import Header from '@/components/Header';
 import { Button } from '@/components/ui/button';
 import StreakCelebration from '@/components/StreakCelebration';
 import {
-  ALL_COURSE_LESSONS,
   COURSE_IMAGES,
   CourseAnswer,
   CourseLesson as CourseLessonType,
@@ -184,7 +183,7 @@ const CourseLesson = () => {
   const nextLesson = getNextLesson(lesson.id);
 
   const recordAnswer = (selectedAnswer: string, correctAnswer: string, explanation: string) => {
-    if (feedback) return;
+    if (feedback || step.type === 'learn') return;
     const correct = selectedAnswer === correctAnswer;
     const answer: CourseAnswer = {
       stepId: step.id,
@@ -237,10 +236,13 @@ const CourseLesson = () => {
   };
 
   const moveNext = () => {
+    if (stepIndex === lesson.steps.length - 1) {
+      void finishLesson();
+      return;
+    }
     setFeedback(null);
     setBuildSelection([]);
-    if (stepIndex === lesson.steps.length - 1) void finishLesson();
-    else setStepIndex((current) => current + 1);
+    setStepIndex((current) => current + 1);
   };
 
   const openCelebration = () => {

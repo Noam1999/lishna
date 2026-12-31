@@ -9,10 +9,17 @@ import AnimatedFlame from './AnimatedFlame';
 
 const DAYS = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
 
-interface Props { open: boolean; streak: number; previous: number; }
+interface Props {
+  open: boolean;
+  streak: number;
+  previous: number;
+  primaryTo?: string;
+  primaryLabel?: string;
+  hideSecondary?: boolean;
+}
 
 /** Duolingo-style flame + day counter shown after finishing a regular Aramaic word quiz. */
-const StreakCelebration = ({ open, streak, previous }: Props) => {
+const StreakCelebration = ({ open, streak, previous, primaryTo = '/', primaryLabel = 'לדף הבית', hideSecondary = false }: Props) => {
   const [shown, setShown] = useState(previous);
 
   useEffect(() => {
@@ -92,16 +99,16 @@ const StreakCelebration = ({ open, streak, previous }: Props) => {
             </div>
 
             <div className="w-full space-y-3">
-              <Link to="/" className="block">
+              <Link to={primaryTo} className="block">
                 <Button className="w-full h-12 rounded-full glass-teal glass-press">
-                  <Home className="w-5 h-5 ml-2" /> לדף הבית
+                  <Home className="w-5 h-5 ml-2" /> {primaryLabel}
                 </Button>
               </Link>
-              <Link to="/quiz" className="block">
+              {!hideSecondary && <Link to="/quiz" className="block">
                 <Button variant="outline" className="w-full h-12 rounded-full glass glass-press">
                   <RotateCcw className="w-5 h-5 ml-2" /> מבחן חדש
                 </Button>
-              </Link>
+              </Link>}
             </div>
           </motion.div>
         </motion.div>

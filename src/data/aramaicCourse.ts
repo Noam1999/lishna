@@ -1,10 +1,10 @@
-import scrollImage from '@/assets/course/scroll-quest.webp';
-import dialogueImage from '@/assets/course/sugia-dialogue.webp';
+import scrollImage from '@/assets/course/scroll-quest.asset.json';
+import dialogueImage from '@/assets/course/sugia-dialogue.asset.json';
 
 export type CourseImage = 'scroll' | 'dialogue';
 export const COURSE_IMAGES: Record<CourseImage, string> = {
-  scroll: scrollImage,
-  dialogue: dialogueImage,
+  scroll: scrollImage.url,
+  dialogue: dialogueImage.url,
 };
 
 export interface CourseWord {

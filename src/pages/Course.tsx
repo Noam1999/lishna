@@ -5,12 +5,14 @@ import Header from '@/components/Header';
 import PageTransition from '@/components/PageTransition';
 import { ALL_COURSE_LESSONS, COURSE_IMAGES, COURSE_UNITS, isLessonUnlocked } from '@/data/aramaicCourse';
 import { useCourseProgress } from '@/hooks/useCourseProgress';
+import { useAuth } from '@/contexts/AuthContext';
 
 const offsets = [0, -58, 48, -38, 58, 0, -48];
 
 const Course = () => {
   const navigate = useNavigate();
-  const { progress, loading } = useCourseProgress();
+  const { user } = useAuth();
+  const { progress, loading, error } = useCourseProgress();
   const completedCount = ALL_COURSE_LESSONS.filter((lesson) => progress[lesson.id]).length;
   const overallPercent = Math.round((completedCount / ALL_COURSE_LESSONS.length) * 100);
 
@@ -34,6 +36,9 @@ const Course = () => {
               <Brain className="h-8 w-8" />
             </Link>
           </section>
+
+          {!user && <p className="mb-5 text-center text-sm text-muted-foreground">אפשר להתנסות בקורס. <Link to="/auth" className="font-bold text-primary underline">התחברו</Link> כדי לשמור התקדמות ורצף יומי.</p>}
+          {error && <p role="alert" className="mb-5 text-center text-destructive">לא הצלחנו לטעון את ההתקדמות. נסו לרענן לפני תחילת שיעור.</p>}
 
           {loading ? (
             <div className="flex justify-center py-20" aria-label="טוען את הקורס">
@@ -83,8 +88,8 @@ const Course = () => {
                       return (
                         <motion.div
                           key={lesson.id}
-                          className="relative z-10 mb-9 flex w-full flex-col items-center last:mb-0"
-                          style={{ x: offsets[index % offsets.length] }}
+                          className="relative z-10 mx-auto mb-9 flex flex-col items-center last:mb-0"
+                          style={{ x: offsets[index % offsets.length], width: 'calc(100% - 120px)' }}
                           initial={{ opacity: 0, y: 16 }}
                           animate={{ opacity: 1, y: 0 }}
                           transition={{ delay: index * 0.05 }}
