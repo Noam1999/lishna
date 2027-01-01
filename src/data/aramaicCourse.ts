@@ -1,10 +1,10 @@
-import scrollImage from '@/assets/course/course-scroll.webp.asset.json';
-import dialogueImage from '@/assets/course/course-dialogue.webp.asset.json';
+import scrollImage from '@/assets/course/course-scroll.webp';
+import dialogueImage from '@/assets/course/course-dialogue.webp';
 
 export type CourseImage = 'scroll' | 'dialogue';
 export const COURSE_IMAGES: Record<CourseImage, string> = {
-  scroll: scrollImage.url,
-  dialogue: dialogueImage.url,
+  scroll: scrollImage,
+  dialogue: dialogueImage,
 };
 
 export interface CourseWord {
