@@ -10,8 +10,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { generateClassCode } from '@/lib/classCode';
 import {
-  SchoolInfo, SCHOOL_CODES, MAX_CLASSES_PER_SCHOOL, MAX_STUDENTS_PER_CLASS,
-  getSchoolSession, loadSchoolSession, joinSchoolSpace, normalizeSchoolCode, clearSchoolSession,
+  SchoolInfo, MAX_CLASSES_PER_SCHOOL, MAX_STUDENTS_PER_CLASS,
+  getSchoolSession, loadSchoolSession, joinSchoolSpace, clearSchoolSession,
 } from '@/lib/schoolSession';
 import PageTransition from '@/components/PageTransition';
 
@@ -108,7 +108,6 @@ const Classes = () => {
 
   const handleSchoolJoin = async () => {
     if (!user || busy || !codeInput.trim()) return;
-    if (!SCHOOL_CODES[normalizeSchoolCode(codeInput)]) { setCodeErr('קוד בית ספר שגוי. אנא פנה לצוות לישנא'); return; }
     setBusy(true);
     try {
       const info = await joinSchoolSpace(user.id, codeInput);

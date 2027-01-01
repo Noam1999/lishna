@@ -7,11 +7,26 @@ const schools = [
   { id: 'ram', name: 'בית ספר רמב"ם', code: '5060' },
   { id: 'wolf', name: 'בית ספר וולפסון', code: '8585' },
   { id: 'lishna', name: 'בית אוהל שלמה', code: '8080' },
+  { id: 'nachlat', name: 'תלמוד תורה נחלת צבי בנים', code: '1111' },
 ];
 
 beforeEach(() => { vi.clearAllMocks(); localStorage.clear(); });
 
 describe('school space entry', () => {
+  it('accepts 1111 when the server recognizes it', async () => {
+    const school = schools.find((s) => s.code === '1111');
+    api.rpc.mockResolvedValue({ data: school, error: null });
+    expect(await joinSchoolSpace('user', '1111')).toEqual(school);
+    expect(api.rpc).toHaveBeenCalledWith('join_school_by_code', { _code: '1111' });
+  });
+
+  it('rejects an unknown code without replacing the selected school', async () => {
+    setSchoolSession('user', schools[0]);
+    api.rpc.mockResolvedValue({ data: { error: 'not_found' }, error: null });
+    await expect(joinSchoolSpace('user', '0000')).rejects.toThrow('school_not_found');
+    expect(getSchoolSession('user')).toEqual(schools[0]);
+  });
+
   it.each(schools)('retains $code with multiple school memberships', async (school) => {
     setSchoolSession('user', school);
     const lookup = { select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(),

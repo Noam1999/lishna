@@ -6,14 +6,6 @@ export interface SchoolInfo {
   code: string;
 }
 
-/** Pre-configured school spaces (validated again server-side by join_school_by_code) */
-export const SCHOOL_CODES: Record<string, string> = {
-  '5060': 'בית ספר רמב"ם',
-  '8585': 'בית ספר וולפסון',
-  '8080': 'בית ספר לישנא',
-  '7090': 'תלמוד תורה ברקאי',
-};
-
 export const MAX_CLASSES_PER_SCHOOL = 4;
 export const MAX_STUDENTS_PER_CLASS = 30;
 
